@@ -87,6 +87,8 @@ class CourseController extends Controller
      */
     public function show(Course $course)
     {
+        abort_unless($course->status && $course->start_time->isFuture(), 404);
+
         $course->load([
             'teacher.user:id,name',
         ]);
@@ -164,6 +166,29 @@ class CourseController extends Controller
 
                 if ($hasActiveRegistration) {
                     return response()->json(['message' => '您已經報名過該課程'], 400);
+                }
+
+                // 不允許同一學生報名時間重疊的課程。
+                $hasOverlappingRegistration = $student->registrations()
+                    ->whereIn('status', [
+                        CourseRegistrationStatus::Confirmed->value,
+                        CourseRegistrationStatus::Pending->value,
+                    ])
+                    ->whereHas('course', function ($query) use ($course) {
+                        $query->where('start_time', '<', $course->end_time)
+                            ->where('end_time', '>', $course->start_time);
+                    })
+                    ->where(function ($query) {
+                        $query->where('status', CourseRegistrationStatus::Confirmed->value)
+                            ->orWhere(function ($query) {
+                                $query->where('status', CourseRegistrationStatus::Pending->value)
+                                    ->where('confirm_expires_at', '>', now());
+                            });
+                    })
+                    ->exists();
+
+                if ($hasOverlappingRegistration) {
+                    return response()->json(['message' => '您已有時間重疊的課程報名'], 400);
                 }
 
                 // 檢查課程人數限制

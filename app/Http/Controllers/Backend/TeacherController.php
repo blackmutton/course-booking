@@ -136,6 +136,7 @@ class TeacherController extends Controller
                         'email' => $request->input('email'),
                     ];
                     $teacher->user->forceFill([
+                        'email_verified_at' => null,
                         'email_verified_token' => Str::uuid()->toString(),
                         'email_token_expiration' => now()->addMinutes(30),
                     ])->save();
