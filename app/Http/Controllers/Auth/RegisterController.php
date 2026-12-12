@@ -26,14 +26,16 @@ class RegisterController extends Controller
 
         $user = DB::transaction(function () use ($request) {
 
-            $user = User::create([
+            $user = new User([
                 'email' => $request->email,
                 'password' => Hash::make($request->password),
                 'name' => $request->name,
+            ]);
+            $user->forceFill([
                 'role' => UserRole::STUDENT,
                 'email_verified_token' => Str::uuid()->toString(),
                 'email_token_expiration' => now()->addMinutes(30),
-            ]);
+            ])->save();
 
             $user->student()->create();
 
@@ -67,10 +69,10 @@ class RegisterController extends Controller
         }
 
         if ($user->email_token_expiration->isPast()) {
-            $user->update([
+            $user->forceFill([
                 'email_verified_token' => Str::uuid()->toString(),
                 'email_token_expiration' => now()->addMinutes(30),
-            ]);
+            ])->save();
             SendVerifyEmailJob::dispatch($user)->onQueue('emails');
 
             throw ValidationException::withMessages([

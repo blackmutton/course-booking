@@ -26,14 +26,13 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',
-        'email_verified_token',
-        'email_token_expiration',
     ];
 
     protected $hidden = [
         'password',
         'remember_token',
+        'email_verified_token',
+        'email_token_expiration',
     ];
 
     /**

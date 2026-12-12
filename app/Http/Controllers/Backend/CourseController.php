@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\BackendCourseResource;
 use App\Models\Course;
 use App\Models\Teacher;
 use Carbon\Carbon;
@@ -81,7 +82,7 @@ class CourseController extends Controller
 
         $courses = $query->orderBy('start_time')->paginate($validated['per_page'] ?? 15);
 
-        return response()->json($courses);
+        return BackendCourseResource::collection($courses);
     }
 
 
@@ -128,10 +129,7 @@ class CourseController extends Controller
 
         $course = Course::create($validated);
 
-        return response()->json(
-            $course->load('teacher.user'),
-            201
-        );
+        return (new BackendCourseResource($course->load('teacher.user')))->response()->setStatusCode(201);
     }
 
 
@@ -142,9 +140,7 @@ class CourseController extends Controller
     {
         $this->authorize('view', $course);
 
-        return response()->json(
-            $course->load('teacher.user')
-        );
+        return new BackendCourseResource($course->load('teacher.user'));
     }
 
 
@@ -200,7 +196,7 @@ class CourseController extends Controller
 
         $course->update($validated);
 
-        return response()->json($course->refresh()->load('teacher.user'));
+        return new BackendCourseResource($course->refresh()->load('teacher.user'));
     }
 
     /**

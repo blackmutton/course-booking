@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\TeacherResource;
 use App\Jobs\SendVerifyEmailJob;
 use App\Models\Teacher;
 use App\Models\User;
@@ -55,7 +56,7 @@ class TeacherController extends Controller
         $perPage = $request->input('per_page', 15);
         $teachers = $query->paginate($perPage);
 
-        return response()->json($teachers);
+        return TeacherResource::collection($teachers);
     }
 
     /**
@@ -75,13 +76,13 @@ class TeacherController extends Controller
         try {
 
             $user = DB::transaction(function () use ($request) {
-                $user = User::create([
+                $user = new User([
                     'name' => $request->input('name'),
                     'email' => $request->input('email'),
-                    'role' => UserRole::TEACHER,
                     'password' => Hash::make($request->input('password')),
                     'email_verified_at' => now(),
                 ]);
+                $user->forceFill(['role' => UserRole::TEACHER])->save();
                 $user->teacher()->create([
                     'status' => $request->input('status'),
                     'name' => $request->input('name'),
@@ -97,10 +98,7 @@ class TeacherController extends Controller
             throw $e;
         }
 
-        return response()->json(
-            $user->teacher->load('user'),
-            201
-        );
+        return (new TeacherResource($user->teacher->load('user')))->response()->setStatusCode(201);
     }
 
     /**
@@ -109,7 +107,7 @@ class TeacherController extends Controller
     public function show(Teacher $teacher)
     {
         $this->authorize('view', $teacher);
-        return response()->json($teacher->load('user'));
+        return new TeacherResource($teacher->load('user'));
     }
 
 
@@ -136,9 +134,11 @@ class TeacherController extends Controller
                 if ($request->filled('email')) {
                     $data = [
                         'email' => $request->input('email'),
+                    ];
+                    $teacher->user->forceFill([
                         'email_verified_token' => Str::uuid()->toString(),
                         'email_token_expiration' => now()->addMinutes(30),
-                    ];
+                    ])->save();
                 }
 
                 if ($request->filled('password')) {
@@ -164,7 +164,7 @@ class TeacherController extends Controller
                 ->onQueue('emails');
         }
 
-        return response()->json($teacher->fresh()->load('user'));
+        return new TeacherResource($teacher->fresh()->load('user'));
     }
 
     /**
