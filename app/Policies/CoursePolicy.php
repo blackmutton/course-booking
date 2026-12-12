@@ -25,7 +25,7 @@ class CoursePolicy
     /**
      * Determine whether the user can view any models.
      */
-    public function viewAny(User $user, Course $course): bool
+    public function viewAny(User $user): bool
     {
         return true;
     }
@@ -76,7 +76,7 @@ class CoursePolicy
             return false;
         }
 
-        return $course->teacher->user_id === $user->id;
+        return $user->isAdmin() || $course->teacher->user_id === $user->id;
     }
 
     /**
