@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\Backend\TeacherController;
+use App\Http\Controllers\Backend\CourseController as BackendCourseController;
 use App\Http\Controllers\CourseRegistrationController;
 use App\Http\Controllers\Frontend\CourseController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,7 @@ Route::middleware(['auth:sanctum', 'verified'])->group(function () {
             return response()->json(['message' => 'Success']);
         });
 
-        Route::resource('teachers', TeacherController::class);
+        Route::apiResource('teachers', TeacherController::class);
+        Route::apiResource('courses', BackendCourseController::class);
     });
 });
