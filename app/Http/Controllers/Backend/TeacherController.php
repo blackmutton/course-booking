@@ -76,7 +76,9 @@ class TeacherController extends Controller
 
             $user = DB::transaction(function () use ($request) {
                 $user = User::create([
+                    'name' => $request->input('name'),
                     'email' => $request->input('email'),
+                    'role' => UserRole::TEACHER,
                     'password' => Hash::make($request->input('password')),
                     'email_verified_at' => now(),
                 ]);
@@ -89,7 +91,7 @@ class TeacherController extends Controller
             });
         } catch (Throwable $e) {
             Log::error('Failed to create teacher', [
-                'request' => $request->all(),
+                'request' => $request->except(['password', 'password_confirmation']),
                 'exception' => $e,
             ]);
             throw $e;
