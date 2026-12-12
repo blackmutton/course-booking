@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Enums\CourseRegistrationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\BackendCourseResource;
 use App\Models\Course;
@@ -156,7 +157,7 @@ class CourseController extends Controller
             'meeting_url' => 'sometimes|nullable|string|url|max:255',
             'people_limit' => 'sometimes|integer|min:1',
             'status' => 'sometimes|boolean',
-            'start_time' => 'sometimes|date_format:Y-m-d H:i:s',
+            'start_time' => 'sometimes|date_format:Y-m-d H:i:s|after:now',
             'end_time' => 'sometimes|date_format:Y-m-d H:i:s',
         ]);
 
@@ -172,6 +173,29 @@ class CourseController extends Controller
             return response()->json([
                 'message' => 'End time must be after start time.'
             ], 422);
+        }
+
+        if (isset($validated['people_limit'])) {
+            if ($course->status === 1 && $course->start_time->isPast()) {
+                return response()->json([
+                    'message' => 'Cannot change people limit for a course that has already started.'
+                ], 422);
+            }
+            $reservedSeats = $course->registrations()
+                ->where(function ($query) {
+                    $query->where('status', CourseRegistrationStatus::Confirmed->value)
+                        ->orWhere(function ($query) {
+                            $query->where('status', CourseRegistrationStatus::Pending->value)
+                                ->where('confirm_expires_at', '>', now());
+                        });
+                })
+                ->count();
+
+            if ($validated['people_limit'] < $reservedSeats) {
+                return response()->json([
+                    'message' => 'People limit cannot be lower than the current number of registrations.',
+                ], 422);
+            }
         }
 
 
